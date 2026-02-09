@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ITI 1000 Race Planner 2026</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ITI Planner">
+  <!-- iOS icon (you supply these PNGs) -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      min-height: 100vh;
+      padding: 10px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      color: #FFD700;
+      padding: 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .header .subtitle { font-size: 13px; opacity: 0.9; }
+    .tabs {
+      display: flex;
+      background: #f5f5f5;
+      border-bottom: 2px solid #ddd;
+      overflow-x: auto;
+    }
+    .tab {
+      flex: 1;
+      min-width: 100px;
+      padding: 15px 10px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: white;
+      color: #1a1a1a;
+      border-bottom: 3px solid #FFD700;
+    }
+    .tab-content {
+      display: none;
+      padding: 20px;
+      max-height: 70vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-content.active { display: block; }
+    .input-group { margin-bottom: 15px; }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+      color: #333;
+      font-size: 14px;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #FFD700;
+    }
+    .btn {
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      color: #FFD700;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+      transition: transform 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-secondary { background: #6c757d; color: white; }
+    .checkpoint-list { margin-top: 20px; }
+    .checkpoint-item {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border-left: 4px solid #FFD700;
+    }
+    .checkpoint-item.cabin {
+      border-left-color: #28a745;
+      background: #f0f8f4;
+    }
+    .checkpoint-item h3 {
+      color: #1a1a1a;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    .checkpoint-detail {
+      font-size: 13px;
+      color: #666;
+      margin: 4px 0;
+    }
+    .notes {
+      font-size: 12px;
+      color: #444;
+      margin-top: 8px;
+      padding: 8px;
+      background: white;
+      border-radius: 4px;
+      white-space: pre-wrap;
+    }
+    .results {
+      background: #fffef0;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      border-left: 4px solid #FFD700;
+    }
+    .result-row {
+      margin: 8px 0;
+      font-size: 14px;
+    }
+    .result-label {
+      font-weight: 600;
+      color: #333;
+    }
+    .sleep-suggestion {
+      background: #fff3cd;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      border-left: 4px solid #ffc107;
+    }
+    .sleep-suggestion h3 {
+      color: #856404;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    .sleep-window {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 8px 0;
+      font-size: 14px;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .warning {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      .settings-grid { grid-template-columns: 1fr; }
+      .header h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🏔️ ITI 1000 Race Planner 2026</h1>
+      <p class="subtitle">Iditarod Trail Invitational • Knik to Nome • 989 miles</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(0)">Route</button>
+      <button class="tab" onclick="switchTab(1)">Calculator</button>
+      <button class="tab" onclick="switchTab(2)">Sleep Plan</button>
+      <button class="tab" onclick="switchTab(3)">Settings</button>
+    </div>
+
+    <div class="tab-content active">
+      <h2 style="margin-bottom: 10px;">Northern Route 2026</h2>
+      <div class="checkpoint-list" id="checkpointList"></div>
+    </div>
+
+    <div class="tab-content">
+      <h2 style="margin-bottom: 15px;">Segment Calculator</h2>
+      <div class="input-group">
+        <label>From Checkpoint</label>
+        <select id="fromCP"></select>
+      </div>
+      <div class="input-group">
+        <label>To Checkpoint</label>
+        <select id="toCP"></select>
+      </div>
+      <div class="input-group">
+        <label>Fallback Pace (mph)</label>
+        <input type="number" id="pace" value="3" step="0.1" min="0.1">
+      </div>
+      <div class="input-group">
+        <label>Fallback Calorie Rate (cal/hour)</label>
+        <input type="number" id="calRate" value="400" step="10">
+      </div>
+      <button class="btn" onclick="calculate()">Calculate</button>
+      <div id="calculationResults"></div>
+    </div>
+
+    <div class="tab-content">
+      <h2 style="margin-bottom: 15px;">Sleep Planner</h2>
+      <div class="input-group">
+        <label>Race Start Date & Time</label>
+        <input type="datetime-local" id="startTime" value="2026-02-22T14:00">
+      </div>
+      <div class="input-group">
+        <label>Preferred Sleep Duration (hours)</label>
+        <input type="number" id="sleepDuration" value="5.5" step="0.5" min="1" max="12">
+      </div>
+      <button class="btn" onclick="generateSleepPlan()">Generate Sleep Plan</button>
+      <div id="sleepPlanResults"></div>
+    </div>
+
+    <div class="tab-content">
+      <h2 style="margin-bottom: 15px;">Settings & Data</h2>
+      <div class="settings-grid">
+        <div class="input-group">
+          <label>Default Pace (mph)</label>
+          <input type="number" id="defaultPace" value="3" step="0.1">
+        </div>
+        <div class="input-group">
+          <label>Default Cal/Hour</label>
+          <input type="number" id="defaultCal" value="400" step="10">
+        </div>
+      </div>
+      <button class="btn" onclick="saveSettings()">Save Settings</button>
+
+      <h3 style="margin-top: 30px; margin-bottom: 10px;">Data Management</h3>
+      <button class="btn" onclick="exportData()">Export All Data</button>
+      <button class="btn btn-secondary" onclick="importData()" style="margin-top: 10px;">Import Data</button>
+      <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)">
+    </div>
+  </div>
+
+<script>
+  let checkpoints = [
+    {name: "Knik Lake (Start)", distance: 0, cumDistance: 0, type: "checkpoint", notes: "1L w mix, 0.7L\nDrop bag - 2/3 Skratch, 2 days"},
+    {name: "Butterfly Lake", distance: 25, cumDistance: 25, type: "checkpoint", notes: "Eat food\n1L w mix, 0.7L, small hot\n\nBivvy on river", expectedPace: 4, expectedCalRate: 400},
+    {name: "Yentna Station", distance: 32, cumDistance: 57, type: "checkpoint", notes: "Eat food, take coffee\n1L w mix, 0.7L", expectedPace: 4, expectedCalRate: 400},
+    {name: "Hooligan's Retreat", distance: 13, cumDistance: 70, type: "checkpoint", notes: "Eat food\n1L w mix, 0.7L, big hot, small hot\n\nSleep @ safety hut", expectedPace: 3.5, expectedCalRate: 400},
+    {name: "Finger Lake", distance: 55, cumDistance: 125, type: "checkpoint", notes: "Eat food\nDrop bag - 2/3 Skratch, 1 day, aft\n1L w mix, 0.7L, small hot\n\nThis part might feel difficult", expectedPace: 2.75, expectedCalRate: 400},
+    {name: "Puntilla Lake", distance: 35, cumDistance: 160, type: "checkpoint", notes: "Sleep\nEat food, take coffee (?)\n1L w mix, 0.7L, big hot, small hot\n\nThis part might feel exciting", expectedPace: 2.5, expectedCalRate: 400},
+    {name: "Rohn", distance: 40, cumDistance: 200, type: "checkpoint", notes: "One brat and fireball w/ cocoa\nSleep\nSecond brat, take coffee\nDrop bag - 2/3 Skratch, 1 day, morn, freeze dry (+aft)\n1L w mix, 0.7L, big hot, small hot\n\nTry to make it to Nikolai (big win), but don't over exert physically (naps?)", expectedPace: 3.5, expectedCalRate: 400},
+    {name: "Nikolai", distance: 75, cumDistance: 275, type: "checkpoint", notes: "Sleep\nEat food, take coffee\n1L w mix, 0.7L, big hot, small hot", expectedPace: 3.5, expectedCalRate: 400},
+    {name: "McGrath (ITI 350 Finish)", distance: 50, cumDistance: 325, type: "checkpoint", notes: "Eat food, drink beer\nShower, hand wash underwear/socks\nSleep\nDrop bag, gas (?)\n  - Skratch, 3 days, 3 freeze dry\nEat food, take coffee\n1L w mix, 0.7L, big hot, small hot\n\nAin't no secret", expectedPace: 3, expectedCalRate: 400},
+    {name: "Takotna", distance: 18, cumDistance: 343, type: "checkpoint", notes: "Email info@itialaska.com", expectedPace: 3.5, expectedCalRate: 400},
+    {name: "Ophir", distance: 23, cumDistance: 366, type: "checkpoint", notes: "Email info@itialaska.com\nSleep\nEat food, take coffee\n1L w mix, 0.7L, big hot, small hot\n\nBivvy", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Collin's Crossing Cabin", distance: 24, cumDistance: 390, type: "cabin", notes: "", expectedPace: 3, expectedCalRate: 400},
+    {name: "N. Fork Innoko Cabin", distance: 47, cumDistance: 437, type: "cabin", notes: "", expectedPace: 3, expectedCalRate: 400},
+    {name: "Cripple", distance: 2, cumDistance: 439, type: "checkpoint", notes: "Email info@itialaska.com\nText Rachel and Ryan in Ruby w ETA\nEat food, take coffee\nDrop bag - 2/3 Skratch, 2 days, 2 freeze dry\nFuel available\n1L w mix, 0.7L, big hot, small hot\n\nBivvy\nBe consistent in routine, miles, work hard here with big sleep in Ruby", expectedPace: 2.75, expectedCalRate: 400},
+    {name: "Ruby", distance: 70, cumDistance: 509, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Rachel - (907) 468-1001 or Ryan - (907) 328-8930 for ***BnB @ $200\nEat food, drink a booze drink\nDry out kit, shower, do laundry\nSleep\nEat food, take coffee\nDrop bag - 2/3 Skratch, 2 days, 2 freeze dry\nCall or text Larry in Galena\n1L w mix, 0.7L, big hot, small hot\n\nJog the Yukon, be a hero", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Galena", distance: 50, cumDistance: 559, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Larry - (907) 656-7095\nEat food, take coffee\n1L w mix, 0.7L, big hot, small hot\n\nBivvy\nThis is it", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Nulato", distance: 37, cumDistance: 596, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - James - jortiz@yksd.com\nEat food, take coffee\nDrop bag - 2/3 Skratch, 2 days, 2 freeze dry\n1L w mix, 0.7L, big hot, small hot\n\nFinish him", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Kaltag", distance: 47, cumDistance: 643, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Joshua - jhatfield@yksd.com\nEat food, drink a booze drink\nDry out kit\nSleep\nEat food, take coffee\nEmergency drop - day, freeze dry\n1L w mix, 0.7L, big hot, small hot\n\nBivvy @ Tripod (~668), Woman (~693)\nCruise section", expectedPace: 2.75, expectedCalRate: 400},
+    {name: "Tripod Flats Cabin", distance: 28, cumDistance: 671, type: "cabin", notes: "", expectedPace: 2.75, expectedCalRate: 400},
+    {name: "Old Woman Cabin", distance: 23, cumDistance: 694, type: "cabin", notes: "", expectedPace: 2.75, expectedCalRate: 400},
+    {name: "Unalakleet", distance: 34, cumDistance: 728, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Bret - (907) 625-1125\nEat food, drink beer\nDrop bag - Skratch, 3 days, 3 freeze\n1L w mix, 0.7L, big hot, small hot\n\nBivvy @ Foothills Cabin (~750mi)", expectedPace: 2.75, expectedCalRate: 400},
+    {name: "Foothills Cabin", distance: 24, cumDistance: 752, type: "cabin", notes: "", expectedPace: 3, expectedCalRate: 400},
+    {name: "Shaktoolik", distance: 16, cumDistance: 768, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Steve - (907) 955-3021\nEat food\nDry out kit\nSleep\n1L w mix, 0.7L, big hot, small hot\n\nBivvy @ Little Mountain Cabin (~780mi)\nEmbrace the mystery", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Little Mountain Cabin", distance: 17, cumDistance: 785, type: "cabin", notes: "", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Koyuk", distance: 33, cumDistance: 818, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Sherry - (907) 944-1515\nEat food\nEmergency drop - day, freeze dry\n1L w mix, 0.7L, big hot, small hot\n\nBivvy @ Kwik River Cabin (~840mi)\nPerseverance furthers", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Kwik Cabin", distance: 19, cumDistance: 837, type: "cabin", notes: "", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Moses Point Cabin", distance: 19, cumDistance: 856, type: "cabin", notes: "", expectedPace: 3, expectedCalRate: 400},
+    {name: "Elim", distance: 10, cumDistance: 866, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Audra - (907) 890-3041\nEat food\nDrop bag - 2/3 Skratch, 2 days, 2 freeze dry\n1L w mix, 0.7L, big hot, small hot\n\nBivvy @ Walla (~876), McKinley (~890)", expectedPace: 3, expectedCalRate: 400},
+    {name: "Walla Walla Cabin", distance: 6, cumDistance: 872, type: "cabin", notes: "", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "McKinley Cabin", distance: 17, cumDistance: 889, type: "cabin", notes: "", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Golovin", distance: 5, cumDistance: 894, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Agnes - (907) 739-1011\nEat food\n1L w mix, 0.7L, big hot, small hot", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "White Mountain", distance: 18, cumDistance: 912, type: "checkpoint", notes: "Email info@itialaska.com\nPOC - Joanna - (907) 638-3771\nEat food\nEmergency drop - day, freeze dry\n1L w mix, 0.7L, big hot, small hot\n\nBivvy @ Topcock (~935mi)", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Topcock Cabin", distance: 28, cumDistance: 940, type: "cabin", notes: "", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Safety", distance: 27, cumDistance: 967, type: "checkpoint", notes: "Email info@itialaska.com\n1L w mix, 0.7L", expectedPace: 3.25, expectedCalRate: 400},
+    {name: "Nome (FINISH)", distance: 22, cumDistance: 989, type: "checkpoint", notes: "Email info@itialaska.com"}
+  ];
+
+  window.onload = function() {
+    loadData();
+    updateCheckpointSelects();
+    displayCheckpoints();
+
+    // Register service worker (only works on https/localhost; see notes below)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    }
+  };
+
+  function switchTab(index) {
+    const tabs = document.querySelectorAll('.tab');
+    const contents = document.querySelectorAll('.tab-content');
+
+    tabs.forEach((tab, i) => {
+      if (i === index) {
+        tab.classList.add('active');
+        contents[i].classList.add('active');
+      } else {
+        tab.classList.remove('active');
+        contents[i].classList.remove('active');
+      }
+    });
+  }
+
+  function displayCheckpoints() {
+    const list = document.getElementById('checkpointList');
+
+    list.innerHTML = checkpoints.map((cp, index) => {
+      const icon = cp.type === 'cabin' ? '🏠' : '📍';
+      const typeClass = cp.type === 'cabin' ? 'cabin' : '';
+
+      return `
+        <div class="checkpoint-item ${typeClass}">
+          <h3>${icon} ${cp.name}</h3>
+          <div class="checkpoint-detail">
+            <strong>Distance from previous:</strong> ${cp.distance.toFixed(1)} mi |
+            <strong>Cumulative:</strong> ${cp.cumDistance.toFixed(1)} mi
+          </div>
+          ${cp.notes ? `<div class="notes">${cp.notes}</div>` : ''}
+
+          ${index > 0 ? `
+          <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+            <div style="font-size: 12px; font-weight: 600; color: #1a1a1a; margin-bottom: 8px;">
+              Segment Planning:
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+              <div>
+                <label style="font-size: 11px; margin-bottom: 2px; display: block;">Expected Pace (mph)</label>
+                <input type="number" step="0.1"
+                  value="${cp.expectedPace ?? ''}"
+                  placeholder="e.g., 3.5"
+                  onchange="updateSegment(${index}, 'expectedPace', this.value)"
+                  style="padding: 6px; font-size: 13px; width: 100%;">
+              </div>
+              <div>
+                <label style="font-size: 11px; margin-bottom: 2px; display: block;">Expected Cal/hr</label>
+                <input type="number" step="10"
+                  value="${cp.expectedCalRate ?? ''}"
+                  placeholder="e.g., 400"
+                  onchange="updateSegment(${index}, 'expectedCalRate', this.value)"
+                  style="padding: 6px; font-size: 13px; width: 100%;">
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div>
+                <label style="font-size: 11px; margin-bottom: 2px; display: block;">Actual Pace (mph)</label>
+                <input type="number" step="0.1"
+                  value="${cp.actualPace ?? ''}"
+                  placeholder="During race"
+                  onchange="updateSegment(${index}, 'actualPace', this.value)"
+                  style="padding: 6px; font-size: 13px; width: 100%;">
+              </div>
+              <div>
+                <label style="font-size: 11px; margin-bottom: 2px; display: block;">Actual Cal/hr</label>
+                <input type="number" step="10"
+                  value="${cp.actualCalRate ?? ''}"
+                  placeholder="During race"
+                  onchange="updateSegment(${index}, 'actualCalRate', this.value)"
+                  style="padding: 6px; font-size: 13px; width: 100%;">
+              </div>
+            </div>
+          </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateSegment(index, field, value) {
+    const numValue = parseFloat(value);
+    checkpoints[index][field] = (value === '' || Number.isNaN(numValue)) ? null : numValue;
+    saveData();
+  }
+
+  function updateCheckpointSelects() {
+    const fromSelect = document.getElementById('fromCP');
+    const toSelect = document.getElementById('toCP');
+
+    const options = checkpoints.map((cp, index) =>
+      `<option value="${index}">${cp.name} (${cp.cumDistance.toFixed(0)} mi)</option>`
+    ).join('');
+
+    fromSelect.innerHTML = options;
+    toSelect.innerHTML = options;
+
+    if (checkpoints.length > 1) {
+      toSelect.selectedIndex = checkpoints.length - 1;
+    }
+  }
+
+  function calculate() {
+    const fromIndex = parseInt(document.getElementById('fromCP').value, 10);
+    const toIndex = parseInt(document.getElementById('toCP').value, 10);
+    const manualPace = parseFloat(document.getElementById('pace').value);
+    const manualCalRate = parseFloat(document.getElementById('calRate').value);
+
+    if (fromIndex >= toIndex) {
+      document.getElementById('calculationResults').innerHTML =
+        '<div class="warning">End checkpoint must be after start checkpoint</div>';
+      return;
+    }
+
+    let totalDistance = 0;
+    let totalTime = 0;
+    let totalCalories = 0;
+    let segmentDetails = '';
+
+    for (let i = fromIndex + 1; i <= toIndex; i++) {
+      const cp = checkpoints[i];
+      const segDistance = cp.distance;
+
+      const pace = cp.actualPace || cp.expectedPace || manualPace;
+      const calRate = cp.actualCalRate || cp.expectedCalRate || manualCalRate;
+
+      const segTime = segDistance / pace;
+      const segCal = segTime * calRate;
+
+      totalDistance += segDistance;
+      totalTime += segTime;
+      totalCalories += segCal;
+
+      const hours = Math.floor(segTime);
+      const minutes = Math.round((segTime - hours) * 60);
+
+      const dataSource = cp.actualPace ? '(actual)' :
+                         cp.expectedPace ? '(expected)' : '(fallback)';
+
+      segmentDetails += `
+        <div style="background: white; padding: 8px; border-radius: 5px; margin: 5px 0; font-size: 13px;">
+          <strong>→ ${cp.name}</strong><br>
+          ${segDistance.toFixed(1)} mi @ ${pace.toFixed(1)} mph ${dataSource}<br>
+          Time: ${hours}h ${minutes}m | Calories: ${segCal.toFixed(0)}
+        </div>
+      `;
+    }
+
+    const totalHours = Math.floor(totalTime);
+    const totalMinutes = Math.round((totalTime - totalHours) * 60);
+
+    document.getElementById('calculationResults').innerHTML = `
+      <div class="results">
+        <h3 style="margin-bottom: 10px; color: #1a1a1a;">Route Analysis</h3>
+        <div class="result-row"><span class="result-label">From:</span> ${checkpoints[fromIndex].name}</div>
+        <div class="result-row"><span class="result-label">To:</span> ${checkpoints[toIndex].name}</div>
+        <div class="result-row"><span class="result-label">Total Distance:</span> ${totalDistance.toFixed(1)} miles</div>
+        <div class="result-row"><span class="result-label">Est. Moving Time:</span> ${totalHours}h ${totalMinutes}m (${totalTime.toFixed(1)} hours)</div>
+        <div class="result-row"><span class="result-label">Total Calories:</span> ${totalCalories.toFixed(0)} cal</div>
+        <div class="result-row"><span class="result-label">Avg Pace:</span> ${(totalDistance/totalTime).toFixed(1)} mph</div>
+      </div>
+
+      <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; margin-top: 15px;">
+        <h4 style="margin-bottom: 8px; color: #333; font-size: 14px;">Segment Breakdown:</h4>
+        ${segmentDetails}
+      </div>
+    `;
+  }
+
+  function generateSleepPlan() {
+    const startTimeStr = document.getElementById('startTime').value;
+    const sleepDuration = parseFloat(document.getElementById('sleepDuration').value);
+    const fallbackPace = parseFloat(document.getElementById('defaultPace').value) || 3;
+
+    if (!startTimeStr) {
+      alert('Please enter race start time');
+      return;
+    }
+
+    const startTime = new Date(startTimeStr);
+    const totalDistance = checkpoints[checkpoints.length - 1].cumDistance;
+
+    let totalMovingHours = 0;
+    for (let i = 0; i < checkpoints.length; i++) {
+      const cp = checkpoints[i];
+      const pace = cp.expectedPace || fallbackPace;
+      totalMovingHours += cp.distance / pace;
+    }
+
+    let html = `
+      <div class="results">
+        <h3 style="margin-bottom: 10px; color: #1a1a1a;">Race Overview</h3>
+        <div class="result-row"><span class="result-label">Total Distance:</span> ${totalDistance.toFixed(1)} miles</div>
+        <div class="result-row"><span class="result-label">Moving Time (no sleep):</span> ${totalMovingHours.toFixed(1)} hours (${Math.floor(totalMovingHours / 24)}d ${Math.floor(totalMovingHours % 24)}h)</div>
+        <div class="result-row"><span class="result-label">Start:</span> ${startTime.toLocaleString()}</div>
+      </div>
+
+      <div class="sleep-suggestion">
+        <h3>🌙 Nightly Sleep Plan</h3>
+        <p style="font-size: 13px; margin-bottom: 10px; color: #856404;">
+          ${sleepDuration}hr sleep targeting 11pm-12am bedtime (circadian low: 2-5am):
+        </p>
+    `;
+
+    let currentTime = new Date(startTime);
+    let currentDistance = 0;
+    let sleepNight = 0;
+    let totalElapsedHours = 0;
+
+    while (currentDistance < totalDistance && sleepNight < 30) {
+      const bedtime = getNextBedtime(currentTime);
+      const hoursUntilBedtime = (bedtime - currentTime) / 3600000;
+
+      let projectedDistance = currentDistance;
+      let travelHours = hoursUntilBedtime;
+
+      let segIdx = 0;
+      for (let i = 0; i < checkpoints.length; i++) {
+        if (checkpoints[i].cumDistance > currentDistance) { segIdx = i; break; }
+      }
+
+      while (travelHours > 0 && segIdx < checkpoints.length && projectedDistance < totalDistance) {
+        const cp = checkpoints[segIdx];
+        const remainingToCP = cp.cumDistance - projectedDistance;
+        const pace = cp.expectedPace || fallbackPace;
+        const timeToCP = remainingToCP / pace;
+
+        if (timeToCP <= travelHours) {
+          projectedDistance = cp.cumDistance;
+          travelHours -= timeToCP;
+          segIdx++;
+        } else {
+          projectedDistance += travelHours * pace;
+          travelHours = 0;
+        }
+      }
+
+      if (projectedDistance >= totalDistance) {
+        totalElapsedHours += hoursUntilBedtime;
+        currentDistance = totalDistance;
+        currentTime = new Date(currentTime.getTime() + hoursUntilBedtime * 3600000);
+        break;
+      }
+
+      let nearestCP = checkpoints[0];
+      let minDist = Math.abs(checkpoints[0].cumDistance - projectedDistance);
+      for (let cp of checkpoints) {
+        const dist = Math.abs(cp.cumDistance - projectedDistance);
+        if (dist < minDist) { minDist = dist; nearestCP = cp; }
+      }
+
+      const distanceToNearest = nearestCP.cumDistance - projectedDistance;
+      const distanceText = distanceToNearest > 0 ? `${distanceToNearest.toFixed(1)} mi ahead`
+                                                 : `${Math.abs(distanceToNearest).toFixed(1)} mi behind`;
+
+      sleepNight++;
+      const wakeTime = new Date(bedtime.getTime() + sleepDuration * 3600000);
+      totalElapsedHours += hoursUntilBedtime + sleepDuration;
+
+      html += `
+        <div class="sleep-window">
+          <strong>Night ${sleepNight}</strong><br>
+          Bivvy at: Mile ${projectedDistance.toFixed(1)}<br>
+          Nearest: ${nearestCP.name} (${distanceText})<br>
+          Bedtime: ${bedtime.toLocaleString()}<br>
+          Sleep: ${sleepDuration} hours<br>
+          Wake: ${wakeTime.toLocaleString()}<br>
+          <em style="color: #666; font-size: 12px;">Total elapsed: ${totalElapsedHours.toFixed(1)}h (${Math.floor(totalElapsedHours / 24)}d ${Math.floor(totalElapsedHours % 24)}h)</em>
+        </div>
+      `;
+
+      currentTime = wakeTime;
+      currentDistance = projectedDistance;
+    }
+
+    let finalHours = 0;
+    let segIdx = 0;
+    for (let i = 0; i < checkpoints.length; i++) {
+      if (checkpoints[i].cumDistance > currentDistance) { segIdx = i; break; }
+    }
+    while (currentDistance < totalDistance && segIdx < checkpoints.length) {
+      const cp = checkpoints[segIdx];
+      const remaining = cp.cumDistance - currentDistance;
+      const pace = cp.expectedPace || fallbackPace;
+      finalHours += remaining / pace;
+      currentDistance = cp.cumDistance;
+      segIdx++;
+    }
+
+    totalElapsedHours += finalHours;
+    const finishTime = new Date(currentTime.getTime() + finalHours * 3600000);
+
+    html += `
+        <div class="sleep-window" style="background: #fffef0; border: 2px solid #FFD700;">
+          <strong>🏁 FINISH - Nome</strong><br>
+          Est. Arrival: ${finishTime.toLocaleString()}<br>
+          <strong>Total Time: ${totalElapsedHours.toFixed(1)} hours (${Math.floor(totalElapsedHours / 24)}d ${Math.floor(totalElapsedHours % 24)}h)</strong><br>
+          <em style="font-size: 12px;">Moving: ${totalMovingHours.toFixed(1)}h | Sleep: ${(sleepNight * sleepDuration).toFixed(1)}h | Nights: ${sleepNight}</em>
+        </div>
+        <p style="font-size: 12px; margin-top: 10px; color: #856404;">
+          ⚠️ Adjust bivvy location based on terrain, weather, and how you feel.
+        </p>
+      </div>
+    `;
+
+    document.getElementById('sleepPlanResults').innerHTML = html;
+  }
+
+  function getNextBedtime(currentTime) {
+    const bedtime = new Date(currentTime);
+    bedtime.setHours(23, 30, 0, 0);
+    if (bedtime <= currentTime) bedtime.setDate(bedtime.getDate() + 1);
+    return bedtime;
+  }
+
+  function saveSettings() {
+    const defaultPace = document.getElementById('defaultPace').value;
+    const defaultCal = document.getElementById('defaultCal').value;
+
+    localStorage.setItem('defaultPace', defaultPace);
+    localStorage.setItem('defaultCal', defaultCal);
+
+    document.getElementById('pace').value = defaultPace;
+    document.getElementById('calRate').value = defaultCal;
+
+    alert('Settings saved!');
+  }
+
+  function saveData() {
+    localStorage.setItem('checkpoints', JSON.stringify(checkpoints));
+  }
+
+  function loadData() {
+    const saved = localStorage.getItem('checkpoints');
+    if (saved) {
+      const savedCheckpoints = JSON.parse(saved);
+      checkpoints.forEach((cp, i) => {
+        if (savedCheckpoints[i]) {
+          cp.expectedPace = savedCheckpoints[i].expectedPace;
+          cp.expectedCalRate = savedCheckpoints[i].expectedCalRate;
+          cp.actualPace = savedCheckpoints[i].actualPace;
+          cp.actualCalRate = savedCheckpoints[i].actualCalRate;
+        }
+      });
+    }
+
+    const defaultPace = localStorage.getItem('defaultPace');
+    const defaultCal = localStorage.getItem('defaultCal');
+
+    if (defaultPace) {
+      document.getElementById('defaultPace').value = defaultPace;
+      document.getElementById('pace').value = defaultPace;
+    }
+    if (defaultCal) {
+      document.getElementById('defaultCal').value = defaultCal;
+      document.getElementById('calRate').value = defaultCal;
+    }
+  }
+
+  function exportData() {
+    const data = {
+      checkpoints: checkpoints,
+      settings: {
+        defaultPace: document.getElementById('defaultPace').value,
+        defaultCal: document.getElementById('defaultCal').value
+      },
+      exportDate: new Date().toISOString()
+    };
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'iti_2026_data.json';
+    a.click();
+  }
+
+  function importData() {
+    document.getElementById('importFile').click();
+  }
+
+  function handleImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = JSON.parse(e.target.result);
+
+        if (data.checkpoints) {
+          checkpoints.forEach((cp, i) => {
+            if (data.checkpoints[i]) {
+              cp.expectedPace = data.checkpoints[i].expectedPace;
+              cp.expectedCalRate = data.checkpoints[i].expectedCalRate;
+              cp.actualPace = data.checkpoints[i].actualPace;
+              cp.actualCalRate = data.checkpoints[i].actualCalRate;
+            }
+          });
+        }
+
+        if (data.settings) {
+          document.getElementById('defaultPace').value = data.settings.defaultPace || 3;
+          document.getElementById('defaultCal').value = data.settings.defaultCal || 400;
+        }
+
+        saveData();
+        displayCheckpoints();
+        updateCheckpointSelects();
+        alert('Data imported successfully!');
+      } catch (err) {
+        alert('Error importing data. Please check the file format.');
+      }
+    };
+    reader.readAsText(file);
+  }
+</script>
+</body>
+</html>
